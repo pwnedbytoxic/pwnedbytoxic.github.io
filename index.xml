@@ -6,14 +6,21 @@
     <description>Recent content on tox@box</description>
     <generator>Hugo</generator>
     <language>en-us</language>
-    <lastBuildDate>Mon, 13 Jul 2026 01:16:54 -0400</lastBuildDate>
+    <lastBuildDate>Wed, 23 Sep 2026 00:59:00 -0400</lastBuildDate>
     <atom:link href="https://hoody.cx/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Cisco Voice Outside the Textbook</title>
+      <link>https://hoody.cx/posts/voipdive/</link>
+      <pubDate>Wed, 23 Sep 2026 00:59:00 -0400</pubDate>
+      <guid>https://hoody.cx/posts/voipdive/</guid>
+      <description>&lt;p&gt;&lt;img src=&#34;https://hoody.cx/voice-lab-2026.jpg&#34; alt=&#34;&#34;&gt;&lt;/p&gt;&#xA;&lt;hr&gt;&#xA;&lt;p&gt;It has been a little over two months since I started my new job and dove into Cisco voice. At that point, most of what I was learning could still be explained with a diagram: a phone registers to &lt;code&gt;CUCM&lt;/code&gt;, CUCM decides where the call should go, &lt;code&gt;SIP&lt;/code&gt; handles signaling, &lt;code&gt;SDP&lt;/code&gt; describes the session, and &lt;code&gt;RTP&lt;/code&gt; carries the audio.&lt;/p&gt;&#xA;&lt;p&gt;That foundation is still important, but the past few months have been much more about what happens when the diagram stops matching reality. I have had the opportunity to work on upgrades involving entire Cisco Unified Communications environments, including CUCM, IM and Presence, Unity Connection, and Cisco Emergency Responder publishers and subscribers. I have installed and licensed paging systems, worked through OAuth problems, chased RTP through firewalls, dealt with SFTP and cipher compatibility, followed SIP calls through carriers, worked with Cisco TAC, learned more about Unity call handlers, and spent a lot of time building automation in &lt;code&gt;Akkadian Provisioning Manager&lt;/code&gt;.&lt;/p&gt;</description>
+    </item>
     <item>
       <title>College Graduation &amp; Getting Into Cisco Voice</title>
       <link>https://hoody.cx/posts/summer26/</link>
       <pubDate>Mon, 13 Jul 2026 01:16:54 -0400</pubDate>
       <guid>https://hoody.cx/posts/summer26/</guid>
-      <description>&lt;p&gt;&lt;img src=&#34;https://hoody.cx/wgu-graduation-2026.jpg&#34; alt=&#34;&#34;&gt;&lt;/p&gt;&#xA;&lt;hr&gt;&#xA;&lt;p&gt;It has been a busy couple of months since finishing my capstone.&lt;/p&gt;&#xA;&lt;p&gt;I officially graduated from Western Governors University with my B.S. in Information Technology, and I also started a new position as a &lt;code&gt;Network Support Specialist at NEOnet&lt;/code&gt;. The capstone ended up being a fitting final project for the degree; I built a multi-site campus network, discussed it during my interview, and then moved into a position where I am now supporting network infrastructure professionally.&lt;/p&gt;</description>
+      <description>&lt;p&gt;&lt;img src=&#34;https://hoody.cx/wgu-graduation-2026.jpg&#34; alt=&#34;&#34;&gt;&lt;/p&gt;&#xA;&lt;p&gt;It has been a busy couple of months since finishing my capstone.&lt;/p&gt;&#xA;&lt;p&gt;I officially graduated from Western Governors University with my B.S. in Information Technology, and I also started a new position as a &lt;code&gt;Network Support Specialist at NEOnet&lt;/code&gt;. The capstone ended up being a fitting final project for the degree; I built a multi-site campus network, discussed it during my interview, and then moved into a position where I am now supporting network infrastructure professionally.&lt;/p&gt;</description>
     </item>
     <item>
       <title>My WGU Capstone: Building a Multi-Site Campus Network in Cisco CML</title>
