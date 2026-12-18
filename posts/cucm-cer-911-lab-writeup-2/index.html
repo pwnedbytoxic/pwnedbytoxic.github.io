@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script><title>Building a 911 Calling Path With CUCM and Cisco Emergency Responder &ndash; tox@box</title>
+<meta name="description" content="An [aspiring voice network engineer](https://www.linkedin.com/in/damon-hoody/) seeking growth, purpose, and life anchored in Christ.">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"/>
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css" integrity="sha512-1sCRPdkRXhBV2PBLUdRb4tMg1w2YPf37qatUFeS7zlBy7jJI8Lf4VHwWfZZfpXtYSLy85pkm9GaYVYMfw5BC1A==" crossorigin="anonymous" />
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.1/css/academicons.min.css" integrity="sha512-b1ASx0WHgVFL5ZQhTgiPWX+68KjS38Jk87jg7pe+qC7q9YkEtFq0z7xCglv7qGIs/68d3mAp+StfC8WKC5SSAg==" crossorigin="anonymous" />
+
+
+<link rel="stylesheet" href="http://localhost:1313/css/palettes/windows-custom.css">
+<link rel="stylesheet" href="http://localhost:1313/css/risotto.css">
+<link rel="stylesheet" href="http://localhost:1313/css/custom.css">
+
+
+<link rel="icon" href="http://localhost:1313/favicon.ico">
+
+
+
+
+</head>
+
+    <body>
+        <div class="page">
+
+            <header class="page__header"><nav class="page__nav main-nav">
+    <ul>
+    <h1 class="page__logo"><a href="http://localhost:1313/" class="page__logo-inner">tox@box</a></h1>
+    
+    
+    <li class="main-nav__item"><a class="nav-main-item" href="http://localhost:1313/about/" title="">About</a></li>
+    
+    <li class="main-nav__item"><a class="nav-main-item" href="http://localhost:1313/contact/" title="">Contact</a></li>
+    
+    <li class="main-nav__item"><a class="nav-main-item" href="https://drive.google.com/drive/folders/1zwPspytA2ouwyEeetJZSAK9ML29doOv0?usp=sharing" title="">Resume</a></li>
+    
+    <li class="main-nav__item"><a class="nav-main-item active" href="http://localhost:1313/posts/" title="Posts">Posts</a></li>
+    
+    </ul>
+</nav>
+
+</header>
+
+            <section class="page__body">
+    <header class="content__header">
+        <h1>Building a 911 Calling Path With CUCM and Cisco Emergency Responder</h1>
+    </header>
+     
+    
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z2DG2N2HF5"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-Z2DG2N2HF5');
+        }
+      </script>
+    
+    <div class="content__body">
+        <p>Making a phone dial <code>911</code> sounds like one of the easier things you could ask of a phone system. It is three digits and a route pattern. The harder questions show up right after the call leaves the phone: which number does the emergency call center see, what location goes with that number, who inside the building knows the call happened, and who keeps all of that accurate when phones move?</p>
+<p>As someone still learning Cisco voice, I wanted to follow that path from end to end and understand which system is responsible for each piece. It is possible to hear the far end answer and still have a solution that shows the wrong callback number, sends responders to the wrong building, or tells nobody on site that anything happened.</p>
+<p>To give the problem a shape, I built this lab around one fictional hospital: a headquarters site that serves as the main hospital, plus an outpatient building. I follow a <code>911</code> call from the phone through CUCM and CUBE, then take on the question the call path leaves open, which is how the system would know where the caller is, using Cisco Emergency Responder (CER). The routing runs in an INE lab and CER runs in my own homelab. The two are not connected, so this is a proof of concept of the pieces, and the test call shown here never passed through CER.</p>
+<hr>
+<h2 id="why-this-matters-karis-law-and-ray-baums-act">Why This Matters: Kari&rsquo;s Law and RAY BAUM&rsquo;S Act</h2>
+<p>The reason this lab is interesting to me is that emergency calling from a business phone system is not only a design preference. In the United States, two federal laws and the FCC rules that implement them set expectations for how a multi-line telephone system (MLTS) handles <code>911</code>. An MLTS is the kind of system you find in offices, hotels, campuses, and hospitals, and the <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">FCC&rsquo;s definition</a> covers PBXs as well as VoIP and network-based systems. A CUCM deployment fits comfortably in that world.</p>
+<p>This is my reading as someone learning the technology. It is not legal advice.</p>
+<h3 id="karis-law-reaching-911-and-telling-someone-on-site">Kari&rsquo;s Law: reaching 911 and telling someone on site</h3>
+<p>Kari&rsquo;s Law is named for Kari Hunt, who <a href="https://www.fcc.gov/mlts-911-requirements">was killed by her estranged husband in a motel room in Marshall, Texas, in 2013</a>. Her nine-year-old daughter tried to call <code>911</code> four times from the room phone. The calls never went through because the motel&rsquo;s phone system required a <code>9</code> for an outside line first, and she did not know that.</p>
+<p>That is the core problem with the traditional outside-line access code. It works fine as a habit for employees who dial outside numbers every day, but a child, a visitor, a patient, or a new hire has no reason to know it, and an emergency is the worst time to find out. Congress passed Kari&rsquo;s Law in 2018, and it is codified at <a href="https://www.govinfo.gov/link/uscode/47/623">47 U.S.C. § 623</a>.</p>
+<p>The first requirement is direct dialing. Under <a href="https://www.ecfr.gov/current/title-47/section-9.16">47 CFR § 9.16</a>, a user has to be able to dial <code>911</code> from any station with dialing facilities without any additional digit, code, prefix, or post-fix, even if other outbound calls need one. Manufacturers and sellers have to provide systems pre-configured for this, and the people installing, managing, or operating them have to keep it that way. A system can still accept <code>9911</code>, but only <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">in addition to plain <code>911</code></a>.</p>
+<p>The second requirement is notification. When someone dials <code>911</code>, the system has to notify a central location at the facility, or another person or organization elsewhere. The FCC describes the purpose as <a href="https://www.fcc.gov/mlts-911-requirements">helping first responders get into the building</a>, which makes sense when the front door is badge-controlled and the caller cannot come and open it. This obligation applies where the system can be configured to do it without a hardware or software improvement. The <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">notification has to include</a>, at minimum:</p>
+<ul>
+<li>The fact that a <code>911</code> call was made.</li>
+<li>A valid callback number.</li>
+<li>The information about the caller&rsquo;s location that the MLTS conveys to the public safety answering point (PSAP).</li>
+</ul>
+<p>The callback number or location can be left out only if providing it is technically infeasible. The notification also has to start at the same time as the call where technically feasible, it must not delay the call, and it <a href="https://www.ecfr.gov/current/title-47/section-9.16">must go somewhere a person is likely to see or hear it</a>. An on-screen alert with an audible alarm at a security desk, a text message, or an email to administrators are examples the FCC gives, but an inbox nobody watches overnight would be hard to defend.</p>
+<p>It helps me to think of these as two separate paths. The emergency call goes to the PSAP, which dispatches police, fire, or EMS. The notification goes to the organization&rsquo;s own people, such as security or a front desk, so they can unlock a door, meet responders, and send them to the right place. Notifying security does not replace calling <code>911</code>, and the call should never sit waiting while someone inside the building is informed.</p>
+<p>In CUCM terms, direct dialing means a <code>911</code> route pattern that every phone can reach through its effective Calling Search Space. If users dial <code>9</code> for ordinary outside calls, the emergency pattern still has to match a bare <code>911</code>, and many designs add a second <code>9.911</code> pattern for people who dial the prefix out of habit. That covers one piece. Creating the route pattern does nothing to notify anyone, so notification is a separate design item with its own testing.</p>
+<p>Kari&rsquo;s Law is also forward-looking. The federal rules apply to MLTS <a href="https://www.fcc.gov/mlts-911-requirements">manufactured, imported, offered for first sale or lease, first sold or leased, or installed after February 16, 2020</a>. That means I cannot assume every legacy phone system has identical federal obligations. State law may add its own requirements, and whether a later upgrade changes an older system&rsquo;s status is a question for someone qualified to answer it.</p>
+<h3 id="ray-baums-act-telling-responders-where-the-caller-is">RAY BAUM&rsquo;S Act: telling responders where the caller is</h3>
+<p>Getting the call through is only half of it. If the PSAP receives the hospital&rsquo;s main number and the street address of the front entrance, responders still do not know whether the caller is in the lobby, a fourth-floor wing, or a different building entirely.</p>
+<p><a href="https://www.govinfo.gov/content/pkg/USCODE-2023-title47/pdf/USCODE-2023-title47-chap5-subchapVI-sec615.pdf">Section 506 of RAY BAUM&rsquo;S Act</a>, enacted in 2018, directed the FCC to complete a proceeding to <em>consider</em> adopting rules so that a &ldquo;dispatchable location&rdquo; is conveyed with <code>911</code> calls, regardless of the technology used, including calls from an MLTS. The distinction between the statute and the rules matters here. The statute told the FCC to look at the problem and supplied a definition that mentions details such as room and floor numbers, while the specific MLTS obligations come from the <a href="https://www.federalregister.gov/documents/2019/12/05/2019-20137/implementing-karis-law-and-ray-baums-act-inquiry-concerning-911-access-routing-and-location-in">rules the FCC adopted in 2019</a>.</p>
+<p>In those rules, a <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">dispatchable location</a> is a location delivered to the PSAP with the <code>911</code> call, consisting of the caller&rsquo;s validated street address plus additional information, such as a suite, apartment, or similar detail, needed to adequately identify where the caller is. In a building like a hospital, that additional detail could reasonably mean the building, floor, wing, room, or department.</p>
+<p>A telephone number is not a dispatchable location. A number gives the PSAP something to call back and may serve as a key into a location database, but someone still has to put accurate location data behind it and keep it current.</p>
+<p>The rules also treat devices differently depending on what and where they are:</p>
+<table>
+  <thead>
+      <tr>
+          <th>MLTS device</th>
+          <th>What the FCC rules call for</th>
+          <th>Compliance date</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>On-premises, fixed</td>
+          <td>Automated dispatchable location.</td>
+          <td>January 6, 2021</td>
+      </tr>
+      <tr>
+          <td>On-premises, non-fixed</td>
+          <td>Automated dispatchable location when technically feasible. Otherwise, dispatchable location from a manual user update, or alternative location information.</td>
+          <td>January 6, 2022</td>
+      </tr>
+      <tr>
+          <td>Off-premises</td>
+          <td>Automatic dispatchable location if technically feasible. Otherwise, dispatchable location from a manual user update, or enhanced location information (which may be coordinate-based).</td>
+          <td>January 6, 2022</td>
+      </tr>
+  </tbody>
+</table>
+<p><a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">Alternative location information</a> has to be enough to identify the civic address and approximate in-building location, including floor level in large buildings. &ldquo;On-premises&rdquo; means within the fixed property, which can include several buildings or a campus, under a single administrative authority.</p>
+<p>These MLTS rules carry the same forward-looking limit as the Kari&rsquo;s Law rules, so they <a href="https://www.fcc.gov/mlts-911-requirements">apply to systems made, sold, or installed after February 16, 2020</a>.</p>
+<p>For voice engineers, this means the endpoint type matters. A wired desk phone that stays on one switch port is a very different location problem from a Jabber client on a laptop that might be in the outpatient building in the morning and at someone&rsquo;s home in the afternoon.</p>
+<h3 id="what-that-means-for-the-hospital">What that means for the hospital</h3>
+<p>My example campus has two locations. The main hospital maps to the headquarters site in the lab topology, and the outpatient building is a scenario I added, so it does not appear in the diagram.</p>
+<table>
+  <thead>
+      <tr>
+          <th>Location</th>
+          <th>CER ERL</th>
+          <th>ELIN</th>
+          <th>Why it is separate</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Main hospital (HQ)</td>
+          <td><code>ERL-MAIN-HOSPITAL</code></td>
+          <td><code>4085550101</code></td>
+          <td>Where the voice infrastructure lives</td>
+      </tr>
+      <tr>
+          <td>Outpatient building</td>
+          <td><code>ERL-OUTPATIENT</code></td>
+          <td><code>4085550102</code></td>
+          <td>A different building that responders would enter separately</td>
+      </tr>
+  </tbody>
+</table>
+<p>If someone calls <code>911</code> from the outpatient building, identifying only the main hospital campus could send responders to the wrong door. Central call control makes this easy to get wrong, because both buildings could register to the same CUCM cluster and leave through the same trunk. CUCM knowing how to route the call says nothing about where the person holding the phone is standing. One generic location for every telephone on campus would hide exactly the difference that matters.</p>
+<p>Two locations are enough to show the idea, but a real hospital would likely need far more. Floors, wings, departments, and areas with their own entrances may each need to be identified, depending on the building layout and what local responders need. The tradeoff is maintenance, since every additional location has to be provisioned with the provider and kept accurate through moves and remodels.</p>
+<p>The pieces that would carry this information form a chain. CER decides which ERL a phone is in and selects that ERL&rsquo;s ELIN. The location record tied to the ELIN has to be on file with the carrier or emergency-calling provider, and the path out through CUCM, the gateway, and the trunk has to present that number as expected. A break anywhere in the chain can leave the PSAP with a working call and the wrong location, or none.</p>
+<hr>
+<h2 id="the-call-path">The Call Path</h2>
+<p>The design I am working toward looks like this:</p>
+<ol>
+<li>A phone dials <code>911</code>.</li>
+<li>CUCM matches the emergency pattern.</li>
+<li>CUCM sends the call toward CUBE, directly or through another cluster.</li>
+<li>CUBE presents the call, with an appropriate calling number, to the provider.</li>
+<li>The provider and emergency-services network deliver it to the correct PSAP with location information.</li>
+<li>The organization receives a notification.</li>
+</ol>
+<p>CUCM handles call routing and CUBE sits at the SIP edge. CER adds location awareness: it associates phones with Emergency Response Locations (ERLs), substitutes an Emergency Location Identification Number (ELIN) as the calling number, and can send on-site alerts. These jobs are related, but they are not interchangeable.</p>
+<p>The INE lab I used, <em>Outbound Calls to 911 with Transformation on the CUBE</em>, has one more hop than I originally pictured. It runs through a Session Management Edition (SME) cluster:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>HQ CUCM -&gt; SIP trunk -&gt; SME -&gt; SIP trunk -&gt; CUBE (R150) -&gt; simulated PSTN CUCM
+</span></span></code></pre></div><p><img src="/hq.png" alt="INE lab headquarters topology"></p>
+<p><em>The INE headquarters topology. <code>R150</code> is the CUBE, and <code>CUCM-Pub</code> behind it plays the part of the PSTN.</em></p>
+<p>The diagram includes an <code>HQ-CER</code> node, but it is not configured or used here, and nothing in this call path touches it. Nothing here is a real PSAP either, which is exactly what you want in a lab.</p>
+<hr>
+<h2 id="1-plan-the-dial-plan">1. Plan the Dial Plan</h2>
+<p>These are the design names I use for the hospital. All numbers are placeholders, and a real system should only use numbers assigned by the organization and carrier.</p>
+<table>
+  <thead>
+      <tr>
+          <th>Object</th>
+          <th>Example</th>
+          <th>Purpose</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Internal partition</td>
+          <td><code>PT-INTERNAL</code></td>
+          <td>Internal directory numbers</td>
+      </tr>
+      <tr>
+          <td>Emergency partition</td>
+          <td><code>PT-EMERGENCY</code></td>
+          <td>Emergency patterns</td>
+      </tr>
+      <tr>
+          <td>PSTN partition</td>
+          <td><code>PT-PSTN</code></td>
+          <td>General external route patterns</td>
+      </tr>
+      <tr>
+          <td>Phone CSS</td>
+          <td><code>CSS-PHONES</code></td>
+          <td>What phones and lines can dial</td>
+      </tr>
+      <tr>
+          <td>Emergency CSS</td>
+          <td><code>CSS-EMERGENCY</code></td>
+          <td>Optional dedicated emergency access policy, also used by CER-related objects</td>
+      </tr>
+      <tr>
+          <td>Trunk inbound CSS</td>
+          <td><code>CSS-TRUNK-IN</code></td>
+          <td>What calls arriving on a trunk can reach</td>
+      </tr>
+      <tr>
+          <td>Main hospital ERL</td>
+          <td><code>ERL-MAIN-HOSPITAL</code></td>
+          <td>CER location for the main hospital</td>
+      </tr>
+      <tr>
+          <td>Outpatient ERL</td>
+          <td><code>ERL-OUTPATIENT</code></td>
+          <td>CER location for the outpatient building</td>
+      </tr>
+      <tr>
+          <td>Main hospital ELIN</td>
+          <td><code>4085550101</code></td>
+          <td>Callback number for the main hospital ERL</td>
+      </tr>
+      <tr>
+          <td>Outpatient ELIN</td>
+          <td><code>4085550102</code></td>
+          <td>Callback number for the outpatient ERL</td>
+      </tr>
+  </tbody>
+</table>
+<p>The INE lab comes with its own naming, so the screenshots from it look a little different:</p>
+<table>
+  <thead>
+      <tr>
+          <th>My design name</th>
+          <th>Name in the INE lab</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>PT-EMERGENCY</code></td>
+          <td><code>E911</code></td>
+      </tr>
+      <tr>
+          <td><code>CSS-PHONES</code></td>
+          <td><code>CSS-Phones</code></td>
+      </tr>
+      <tr>
+          <td><code>CSS-TRUNK-IN</code></td>
+          <td><code>E911CSS</code> (on the SME trunk from HQ CUCM)</td>
+      </tr>
+  </tbody>
+</table>
+<p>The names are not special. What matters is that they make access intentional, and keeping emergency routing separate from ordinary PSTN routing makes the dial plan easier to audit and troubleshoot.</p>
+<p>It helps me to read these objects as one chain. A phone&rsquo;s CSS decides which partitions it can search, a partition holds the route pattern, the pattern points at a route list or trunk, a route list orders one or more route groups of trunks or gateways, and CUBE&rsquo;s dial peers take over once SIP arrives there. Calling-party transformations can change who the call appears to be from along the way, and ERLs and ELINs add the location side when CER is in the design.</p>
+<hr>
+<h2 id="2-create-the-partitions">2. Create the Partitions</h2>
+<p>In CUCM Administration, I go to <strong>Call Routing &gt; Class of Control &gt; Partition</strong>. In the hospital design, directory numbers go in <code>PT-INTERNAL</code>, the emergency pattern goes in <code>PT-EMERGENCY</code>, and general PSTN patterns go in <code>PT-PSTN</code>.</p>
+<p>A partition is essentially a label on something that can be dialed. It does nothing by itself until a Calling Search Space includes it, which is the other half of the permission model.</p>
+<p><img src="/911-01-partitions.png" alt="CUCM partition list from the INE lab"></p>
+<p><em>Figure 1. Partitions in the INE lab. <code>E911</code> holds the emergency route pattern.</em></p>
+<hr>
+<h2 id="3-build-the-phone-css">3. Build the Phone CSS</h2>
+<p>Under <strong>Call Routing &gt; Class of Control &gt; Calling Search Space</strong>, the phone CSS lists the partitions a caller is allowed to search. For the hospital design, <code>CSS-PHONES</code> would include <code>PT-INTERNAL</code>, <code>PT-EMERGENCY</code>, and, for phones allowed to make ordinary outbound calls, <code>PT-PSTN</code>. In the INE lab, <code>CSS-Phones</code> includes <code>E911</code> along with <code>PT-E164</code> and <code>PT-Alternate</code>.</p>
+<p>This is where direct <code>911</code> dialing can quietly fail. A lobby phone restricted from external calls should lose <code>PT-PSTN</code> but keep <code>PT-EMERGENCY</code>. A separate <code>CSS-EMERGENCY</code> can help express that policy, but a CSS with the right name guarantees nothing. CUCM can apply a CSS to both the line and the device, searching the line&rsquo;s partitions first, so I need to check the effective result and test from restricted phones too. A blocking pattern or an overlapping match in another partition can change the outcome.</p>
+<p><img src="/911-02b-css-phones.png" alt="Calling Search Space used by the lab phones"></p>
+<p><em>Figure 2. <code>CSS-Phones</code> includes the <code>E911</code> partition, which is what lets these phones reach the emergency pattern.</em></p>
+<hr>
+<h2 id="4-create-the-emergency-route-pattern">4. Create the Emergency Route Pattern</h2>
+<p>The route pattern lives under <strong>Call Routing &gt; Route/Hunt &gt; Route Pattern</strong>. In both the HQ cluster and the SME, the pattern is <code>911</code> in the <code>E911</code> partition with <strong>Urgent Priority</strong> enabled. Urgent Priority tells CUCM to route as soon as the pattern matches instead of waiting to see whether more digits are coming.</p>
+<p>On HQ CUCM, the pattern points at the SIP trunk to the SME. On the SME, the matching pattern points at the SIP trunk to CUBE. Each cluster only needs to know the next hop.</p>
+<p>The lab selects a trunk directly in the <strong>Gateway/Route List</strong> field. In a production design I would expect to see a route list containing one or more route groups, with those groups containing the trunks or gateways. That layering provides an ordered set of alternatives, so a single failed path does not take emergency calling with it.</p>
+<p><img src="/911-03-route-pattern.png" alt="Emergency route pattern pointing at the SIP trunk"></p>
+<p><em>Figure 3. The <code>911</code> route pattern in <code>E911</code>, with Urgent Priority and the next-hop trunk selected.</em></p>
+<p>CUCM can change the calling number on the way out through calling-party transformations at the route pattern, route list, or trunk level. This lab does not do it there. It leaves the number alone in CUCM and translates it on CUBE, so it is worth knowing every place a transformation could be hiding before troubleshooting a wrong caller ID.</p>
+<p>For any lab, use a simulated destination or a disconnected test route. Never send test calls to a live PSAP.</p>
+<hr>
+<h2 id="5-build-the-trunk-inbound-css">5. Build the Trunk Inbound CSS</h2>
+<p>The trunk CSS is easy to overlook because it is not the same thing as the phone CSS.</p>
+<p>On a SIP trunk, the <strong>Calling Search Space</strong> field in the <strong>Inbound Calls</strong> section controls which partitions CUCM can search for a call <em>arriving</em> on that trunk. It does not give phones permission to place calls, and it is not what sends an outbound <code>911</code> call out of the cluster where that call started. That is decided by the phone&rsquo;s CSS, the route pattern, and whatever the pattern points to.</p>
+<p>The SME is where this gets interesting. From the caller&rsquo;s point of view the <code>911</code> call is outbound, but from the SME&rsquo;s point of view it is an inbound call from HQ CUCM. The SME therefore needs the inbound CSS on its trunk from HQ to reach the SME&rsquo;s own <code>911</code> pattern. The lab does this with <code>E911CSS</code>, and without access to the <code>E911</code> partition the call would stop at the SME even though the HQ phone had dialed correctly.</p>
+<p>So the question I ask is: from this cluster&rsquo;s perspective, which direction is the call coming from, and what does it need to reach next? On a carrier-facing trunk, inbound access would normally be limited to what outside callers need, such as internal DIDs. With CER, it also has to support PSAP callbacks to ELINs, which I cover below. &ldquo;Inbound trunks never need the emergency partition&rdquo; is too simple a rule.</p>
+<p><img src="/911-02-e911css.png" alt="E911CSS containing only the E911 partition"></p>
+<p><em>Figure 4. <code>E911CSS</code> on the SME contains only <code>E911</code>.</em></p>
+<p>The setting that matters here is <strong>Calling Search Space</strong> directly under <strong>Inbound Calls</strong>. The trunk page also has CSS fields inside <strong>Incoming Calling Party Settings</strong> and <strong>Incoming Called Party Settings</strong>, but those relate to transforming incoming numbers, not to choosing which patterns the call can match.</p>
+<p><img src="/911-04-trunk-inbound-css.png" alt="Inbound CSS on the SME trunk from HQ CUCM"></p>
+<p><em>Figure 5. On the SME, the trunk from HQ CUCM uses <code>E911CSS</code> so the transiting call can match the next <code>911</code> pattern.</em></p>
+<hr>
+<h2 id="6-verify-the-outbound-cube-path">6. Verify the Outbound CUBE Path</h2>
+<p>The SME&rsquo;s trunk hands the call to CUBE. CUBE has two call legs to think about: an inbound dial peer matching the call from the CUCM side, and an outbound dial peer sending it toward the provider. These are the relevant pieces from my lab run:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>dial-peer voice 911 voip
+</span></span><span style="display:flex;"><span> destination-pattern ^911$
+</span></span><span style="display:flex;"><span> session protocol sipv2
+</span></span><span style="display:flex;"><span> session target ipv4:157.26.1.11
+</span></span><span style="display:flex;"><span> voice-class sip pass-thru content sdp
+</span></span><span style="display:flex;"><span> voice-class sip bind control source-interface GigabitEthernet2
+</span></span><span style="display:flex;"><span> voice-class sip bind media source-interface GigabitEthernet2
+</span></span><span style="display:flex;"><span>!
+</span></span><span style="display:flex;"><span>voice class e164-pattern-map 1000
+</span></span><span style="display:flex;"><span> e164 +1408202....
+</span></span></code></pre></div><p>The outbound dial peer matches the <em>called</em> number, <code>911</code>, and sends the call to the simulated PSTN CUCM at <code>157.26.1.11</code>, binding signaling and media to the outside interface. The pattern map describes <em>calling</em> numbers in the <code>+1408202</code> range, which is the form the HQ phones use on the inbound leg.</p>
+<p><img src="/911-05-cube-dial-peer.png" alt="CUBE 911 dial peer and E.164 pattern map"></p>
+<p><em>Figure 6. CUBE sends <code>911</code> to the simulated PSTN. The pattern map expects a full <code>+E.164</code> calling number.</em></p>
+<h3 id="where-does-the-number-get-transformed">Where does the number get transformed?</h3>
+<p>The INE lab is named for transforming the number on CUBE, and its solution guide starts from a four-digit calling number. It matches <code>2...</code> inbound and applies this on the way out:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>voice translation-rule 911
+</span></span><span style="display:flex;"><span> rule 1 /^2...$/ /+1408202&amp;/
+</span></span><span style="display:flex;"><span>voice translation-profile HQ-2XXX
+</span></span><span style="display:flex;"><span> translate calling 911
+</span></span><span style="display:flex;"><span>!
+</span></span><span style="display:flex;"><span>dial-peer voice 911 voip
+</span></span><span style="display:flex;"><span> translation-profile outgoing HQ-2XXX
+</span></span></code></pre></div><p>That turns extension <code>2002</code> into <code>+14082022002</code> while leaving the called number as <code>911</code>. My captured configuration is different: the <code>911</code> dial peer has no translation profile, and the pattern map already expects <code>+E.164</code>. The rule above would not match a number that arrives in that form anyway. I kept it here because it is a useful technique, and because it is a good reminder to check what the calling number looks like at each hop before adding a transformation.</p>
+<p>Either way, the reason is callback. A four-digit extension means nothing to anyone outside the organization.</p>
+<h3 id="following-the-call">Following the call</h3>
+<p>To verify, I ran <code>debug ccsip messages</code> on CUBE and placed the call. This is a trimmed copy of the response received from the far side:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>SIP/2.0 200 OK
+</span></span><span style="display:flex;"><span>From: &#34;Steve Rogers&#34; &lt;sip:+14082022002@157.26.1.150&gt;
+</span></span><span style="display:flex;"><span>To: &lt;sip:911@157.26.1.11&gt;
+</span></span><span style="display:flex;"><span>Date: Sun, 13 Dec 2026 17:42:36 GMT
+</span></span><span style="display:flex;"><span>CSeq: 101 INVITE
+</span></span><span style="display:flex;"><span>Server: Cisco-CUCM12.5
+</span></span><span style="display:flex;"><span>P-Asserted-Identity: &#34;Emergency Services&#34; &lt;sip:911@157.26.1.11&gt;
+</span></span><span style="display:flex;"><span>Contact: &lt;sip:911@157.26.1.11:5060&gt;;+u.sip!devicename.ccm.cisco.com=&#34;CSFPSTN&#34;
+</span></span></code></pre></div><p>The <code>200 OK</code> with <code>CSeq: 101 INVITE</code> shows that the call setup was answered. The <code>From</code> header shows the full <code>+E.164</code> number for extension <code>2002</code>, and the <code>Server</code> and <code>Contact</code> values show that the answer came from the lab&rsquo;s CUCM and a device named <code>CSFPSTN</code>. &ldquo;Emergency Services&rdquo; is just the name presented by my simulated destination. This proves the call crossed the lab. It says nothing about what location a real PSAP would have received.</p>
+<p>This sends each phone&rsquo;s own number, not an ELIN, and I did not configure any dispatchable location. The lab&rsquo;s CUBE setup also includes <code>no ip address trusted authenticate</code>, which removes a toll-fraud protection, so it is not something I would copy onto a real edge router. The exact configuration depends on IOS XE release, transport, provider, and addressing, and a real provider has to confirm the number format and signaling it expects.</p>
+<hr>
+<h2 id="7-configure-erls-and-elins-in-cer">7. Configure ERLs and ELINs in CER</h2>
+<p>The call now reaches the simulated PSTN with the phone&rsquo;s own number, which tells a responder nothing about which building to enter. That is the gap CER is designed to fill, and I explore it on my homelab&rsquo;s CER.</p>
+<p>An <strong>ERL</strong> represents a physical area. An <strong>ELIN</strong> is a telephone number associated with that area, used as the calling number on an emergency call so the PSAP has something to call back. For the hospital, <code>ERL-MAIN-HOSPITAL</code> gets <code>4085550101</code> and <code>ERL-OUTPATIENT</code> gets <code>4085550102</code>, both fictional numbers.</p>
+<p><img src="/911-06-cer-erls.png" alt="ERL-MAIN-HOSPITAL and ERL-OUTPATIENT with their ELINs in CER"></p>
+<p><em>Figure 7. The two hospital ERLs in CER, each using the <code>10.911</code> pattern with its own ELIN.</em></p>
+<p>Both ERLs use the route/translation pattern <code>10.911</code>, and the ELIN is what tells them apart. In an integrated design, sharing one pattern like this relies on CER&rsquo;s <a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_m_cer-administration-web-interface.html">Calling Party Modification</a> setting, which lets multiple ELINs use a single route pattern. Both are also marked as test ERLs for synthetic testing, and Cisco notes that <a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_0100.html">test ERLs are left out of NENA ALI export files</a>, so these are not records that would go to a provider.</p>
+<p>CER has to work out which ERL a phone is in. For wired phones, it can <a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_0100.html">poll switches using SNMP</a> and associate switch ports with ERLs, so a separate building with its own access switches is something CER could tell apart. A softphone like Jabber is a different case that relies on other methods, such as subnet-based or client-reported location, depending on the CER release. CER also has a default ERL for phones it cannot locate, and unlocated phones deserve attention because the default may be the wrong place.</p>
+<h3 id="how-cer-would-change-the-call-path">How CER would change the call path</h3>
+<p>An integrated design is more than adding ERLs beside the existing route pattern. In <a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_011.html">Cisco&rsquo;s documented integration</a>, <code>911</code> is delivered to a CTI route point that CER controls. CER determines the caller&rsquo;s ERL, applies the ELIN, and sends the call to the route pattern for that ERL, which then heads toward the gateway.</p>
+<p>Callbacks run the other direction. When the PSAP calls an ELIN, a CUCM translation pattern <a href="https://www.cisco.com/c/en/us/support/docs/unified-communications/emergency-responder/211453-Cisco-Emergency-Responder-Integration-wi.html">prefixes the number and sends it to a CER route point</a>, commonly with <code>913</code>, and CER finds the extension that placed the emergency call. That is why the gateway&rsquo;s inbound CSS has to be able to reach that translation pattern.</p>
+<p>ELINs are also shared. CER <a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_011.html">reuses the numbers assigned to an ERL and keeps the extension mapping for up to three hours</a>. If an ERL has two ELINs and sees three emergency calls in that window, a callback for the first caller can reach the third. A hospital would need to size its ELIN pools with that in mind.</p>
+<p>For notification, CER offers on-site alerts, including email, web alerts, and phone calls to security staff. These need to be configured, assigned to each ERL, and tested before they count for anything.</p>
+<h3 id="an-elin-is-not-a-dispatchable-location-by-itself">An ELIN is not a dispatchable location by itself</h3>
+<p>This is the distinction I most want to keep straight. Associating an ELIN with an ERL in CER does not prove that a PSAP receives a dispatchable location. The location records behind those numbers have to reach the provider. CER can export Automatic Location Information (ALI) for that, but the carrier or emergency-calling provider has to accept, validate, and maintain it, and the gateway and trunk have to present the ELIN unchanged. Some providers use other methods entirely.</p>
+<p>The INE configuration has not been designed around this. Its pattern map covers <code>+1408202....</code>, so an ELIN outside that range or in another format could fail to match. The number formats would need to be deliberately designed and tested before joining these pieces together.</p>
+<hr>
+<h2 id="8-what-this-lab-shows">8. What This Lab Shows</h2>
+<table>
+  <thead>
+      <tr>
+          <th>Part of the lab</th>
+          <th>What it demonstrates</th>
+          <th>What it does not</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Call path (INE)</td>
+          <td>Phone access to <code>911</code>, routing from CUCM through SME to CUBE, a <code>+E.164</code> calling number, an answered call on a simulated PSTN</td>
+          <td>ELIN substitution, location delivery, notification, PSAP callback</td>
+      </tr>
+      <tr>
+          <td>Location management (homelab CER)</td>
+          <td>Two test ERLs, each with an ELIN</td>
+          <td>Phone tracking, ELIN substitution on a live call, carrier acceptance, or delivery of location data</td>
+      </tr>
+  </tbody>
+</table>
+<p>Neither one shows that a call reaches a real PSAP, that a carrier accepts an ELIN, or that the design meets regulatory requirements.</p>
+<p>A production deployment would need the whole path verified with the carrier and the organization&rsquo;s emergency-services and compliance stakeholders: the number presented, the location record behind it, callback behavior, notification, and calls from each building and relevant area. Never place an unannounced test call to <code>911</code>. Live validation should be coordinated through the provider and the appropriate public-safety authority, using an approved procedure or test number where one is available.</p>
+<hr>
+<h2 id="what-i-took-away">What I Took Away</h2>
+<p>Before this, it was easy for me to picture <code>911</code> as a special route pattern. Working through it, I see a chain of separate responsibilities, and drawing that chain was what finally connected CUCM routing, CUBE, CER, and location management into one architecture for me. A CSS decides whether a phone can dial. Route patterns and trunks decide where the call goes, and the meaning of &ldquo;inbound&rdquo; changes depending on which box I am standing on. CUBE decides what the next network sees. CER supplies an idea of where the phone is, and someone outside my equipment still has to turn a number into a location that a responder can use.</p>
+<p>The most useful part was finding the gaps between those pieces. A call can connect while nobody on site is notified. CER can show a tidy ERL while the provider has stale data, or none. A CUBE configuration that works for every extension may never have been asked to handle an ELIN. Even my own run behaved differently from the lab guide&rsquo;s example, and I only understood why by looking at what the calling number actually was.</p>
+<p>There is plenty left to explore. I want to connect CER to the same CUCM that routes the call, test callbacks, build a notification workflow that someone would actually notice, move a phone between switch ports to see whether its location follows, and learn how a carrier accepts and validates emergency location information. Hearing the far end answer was the start, and the harder part is being able to trust what arrives with the call.</p>
+<p>Thanks for reading, and God bless.</p>
+<hr>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.911.gov/issues/legislation-and-policy/kari-s-law-and-ray-baum-s-act/">911.gov: Kari&rsquo;s Law and RAY BAUM&rsquo;S Act</a></li>
+<li><a href="https://www.fcc.gov/mlts-911-requirements">FCC: Multi-line Telephone Systems</a></li>
+<li><a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">47 CFR § 9.3: Definitions</a></li>
+<li><a href="https://www.ecfr.gov/current/title-47/section-9.16">47 CFR § 9.16: Direct dialing, notification, and dispatchable location</a></li>
+<li><a href="https://www.govinfo.gov/link/uscode/47/623">47 U.S.C. § 623: Kari&rsquo;s Law</a></li>
+<li><a href="https://www.govinfo.gov/content/pkg/USCODE-2023-title47/pdf/USCODE-2023-title47-chap5-subchapVI-sec615.pdf">47 U.S.C. § 615 note: RAY BAUM&rsquo;S Act, Section 506</a></li>
+<li><a href="https://www.federalregister.gov/documents/2019/12/05/2019-20137/implementing-karis-law-and-ray-baums-act-inquiry-concerning-911-access-routing-and-location-in">FCC Report and Order as published in the Federal Register</a></li>
+<li><a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_011.html">Cisco Emergency Responder 15: Configure CUCM</a></li>
+<li><a href="https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cer/15/english/administration/guide/cer0_b_cisco-emergency-responder-administration-guide-15/cer0_b_cisco-emergency-responder-administration-guide-1401_chapter_0100.html">Cisco Emergency Responder 15: Configure CER</a></li>
+<li><a href="https://www.cisco.com/c/en/us/support/docs/unified-communications/emergency-responder/211453-Cisco-Emergency-Responder-Integration-wi.html">Cisco: Emergency Responder integration with CUCM (callback translation patterns)</a></li>
+</ul>
+
+    </div>
+    <footer class="content__footer"></footer>
+
+            </section>
+
+            <section class="page__aside">
+                <div class="aside__about">
+<div class="aside__about">
+    <img class="about__logo" src="http://localhost:1313/images/rice.svg" alt="Logo">
+<h1 class="about__title">tox@box</h1>
+<p class="about__description">An <a href="https://www.linkedin.com/in/damon-hoody/">aspiring voice network engineer</a> seeking growth, purpose, and life anchored in Christ.</p>
+</div>
+
+
+<ul class="aside__social-links">
+    
+    <li>
+        <a href="https://www.linkedin.com/in/damon-hoody/" rel="me" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>&nbsp;
+    </li>
+    
+    <li>
+        <a href="https://infosec.exchange/@toxbox" rel="me" aria-label="Mastodon" title="Mastodon"><i class="fa-brands fa-mastodon" aria-hidden="true"></i></a>&nbsp;
+    </li>
+    
+    <li>
+        <a href="https://github.com/pwnedbytoxic" rel="me" aria-label="GitHub" title="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>&nbsp;
+    </li>
+    
+    <li>
+        <a href="https://tryhackme.com/p/toxic.sec" rel="me" aria-label="TryHackMe" title="TryHackMe"><i class="fa fa-flag" aria-hidden="true"></i></a>&nbsp;
+    </li>
+    
+</ul>
+</div>
+                <hr>
+                <div class="aside__content">
+    
+    
+        <p>
+            
+            2026-12-13
+        </p>
+    
+
+    
+
+                </div>
+            </section>
+
+            <footer class="page__footer"><p>
+    
+    
+    
+    
+    
+    
+      
+    
+      
+    
+      
+    
+      
+    
+    
+    
+      
+      
+          
+            
+            
+                <br/><span class="active">$ echo $LANG<br/><b></b></span><br/>
+
+            
+          
+      
+    
+</p>
+<br /><br />
+<p class="copyright"></p>
+<p class="advertisement">// made by tox //</p>
+</footer>
+
+        </div>
+    </body>
+
+</html>
