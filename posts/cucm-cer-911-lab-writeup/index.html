@@ -146,7 +146,7 @@
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>HQ CUCM -&gt; SIP trunk -&gt; SME -&gt; SIP trunk -&gt; CUBE (R150) -&gt; simulated PSTN CUCM
 </span></span></code></pre></div><p><img src="/hq.png" alt="headquarters topology"></p>
 <p><em>The headquarters topology. <code>R150</code> is the CUBE, and <code>CUCM-Pub</code> behind it plays the part of the PSTN.</em></p>
-<p>CUCM handles call routing and CUBE sits at the SIP edge. CER adds the location awareness: it ties phones to ERLs, swaps in an ELIN as the calling number, and can send on-site alerts. The diagram also has an <code>HQ-CER</code> node, but it is not part of this call path. Not yet, anyway.</p>
+<p>CUCM handles call routing and CUBE sits at the SIP edge. CER adds the location awareness: it ties phones to ERLs, swaps in an ELIN as the calling number, and can send on-site alerts.</p>
 <p>On the network side, <code>R150</code> is a router with three interfaces that matter. <code>Gi1</code> faces <code>SW1</code> and the HQ side. <code>Gi2</code> faces <code>CUCM-Pub</code>, which plays the carrier. <code>Gi3</code> connects the simulated PSTN&rsquo;s Jabber client. That layout puts CUBE where a real one would sit, between the internal voice network and the outside.</p>
 <hr>
 <h2 id="1-plan-the-dial-plan">1. Plan the Dial Plan</h2>
@@ -311,7 +311,6 @@
 <h2 id="what-i-took-away">What I Took Away</h2>
 <p>Before this lab, it was easy for me to picture <code>911</code> as a special route pattern. It turned out to be a handful of separate responsibilities that happen to share a dial string. A CSS decides whether a phone can dial it. Route patterns and trunks decide where the call goes. The meaning of &ldquo;inbound&rdquo; changes depending on which device I am standing on. CUBE decides what the next SIP network sees. CER supplies an idea of where the phone is, and then somebody outside my equipment has to turn a number into a location a responder can actually use.</p>
 <p>The most useful part was finding the gaps between those pieces. A call can connect while nobody on site hears about it. A CUBE configuration that works for every extension may never have been asked to handle an ELIN. And CER can show a perfectly tidy ERL while the provider is sitting on stale data, or none at all. Even my own run behaved differently from the lab guide, and I only figured out why once I looked at what the calling number actually was.</p>
-<p>There is still plenty left to explore. The biggest gap is putting CER into the same call path as CUCM and CUBE, so I can watch the ELIN replace the calling number, test callbacks, and build a notification workflow that somebody would actually notice. After that comes the carrier side: how a provider accepts and validates emergency location information, and how to test any of it without dialing a live PSAP. I may get to that eventually, but it is beyond the scope of my current duties.</p>
 <p>Thanks for reading, and God bless.</p>
 <hr>
 
