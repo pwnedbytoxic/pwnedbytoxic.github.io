@@ -13,7 +13,7 @@
       <link>https://hoody.cx/posts/cucm-cer-911-lab-writeup/</link>
       <pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate>
       <guid>https://hoody.cx/posts/cucm-cer-911-lab-writeup/</guid>
-      <description>&lt;p&gt;&lt;img src=&#34;https://hoody.cx/hq.png&#34; alt=&#34;thumbnail&#34;&gt;&lt;/p&gt;&#xA;&lt;p&gt;Making a phone dial &lt;code&gt;911&lt;/code&gt; sounds like one of the easier things you could ask of a phone system. It is three digits and a route pattern. That is exactly how I pictured it before this lab.&lt;/p&gt;&#xA;&lt;p&gt;The harder questions start after the call leaves the phone. Which number does the emergency call center see? What location goes with that number? Who inside the building knows the call happened? And who keeps all of that accurate when phones move between rooms or buildings?&lt;/p&gt;</description>
+      <description>&lt;p&gt;&lt;img src=&#34;https://hoody.cx/hq.png&#34; alt=&#34;thumbnail&#34;&gt;&lt;/p&gt;&#xA;&lt;p&gt;Making a phone dial &lt;code&gt;911&lt;/code&gt; sounds like one of the easier things you could ask of a phone system. It is three digits and a route pattern. That is exactly how I pictured it before I began my new position supporting an expansive voice network.&lt;/p&gt;&#xA;&lt;p&gt;The harder questions start after the call leaves the phone. Which number does the emergency call center see? What location goes with that number? Who inside the building knows the call happened? And who keeps all of that accurate when phones move between rooms or buildings?&lt;/p&gt;</description>
     </item>
     <item>
       <title>Cisco Voice Outside the Textbook</title>

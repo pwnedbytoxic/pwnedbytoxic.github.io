@@ -71,7 +71,7 @@
     
     <div class="content__body">
         <p><img src="/hq.png" alt="thumbnail"></p>
-<p>Making a phone dial <code>911</code> sounds like one of the easier things you could ask of a phone system. It is three digits and a route pattern. That is exactly how I pictured it before this lab.</p>
+<p>Making a phone dial <code>911</code> sounds like one of the easier things you could ask of a phone system. It is three digits and a route pattern. That is exactly how I pictured it before I began my new position supporting an expansive voice network.</p>
 <p>The harder questions start after the call leaves the phone. Which number does the emergency call center see? What location goes with that number? Who inside the building knows the call happened? And who keeps all of that accurate when phones move between rooms or buildings?</p>
 <p>I am still learning Cisco voice, so I wanted to follow the whole path and figure out which system is responsible for each piece. It is entirely possible to hear the far end answer and still have a solution that shows the wrong callback number (illegal where I work), sends responders to the wrong building, or tells nobody on site that anything happened.</p>
 <p>To give the problem a shape, I built this lab around one fictional hospital: a headquarters site that serves as the main hospital, plus an outpatient building. The first half follows a <code>911</code> call from an HQ phone through CUCM, a Session Management Edition (SME) cluster, and CUBE, out to a simulated PSTN. The second half is the location side, Cisco Emergency Responder (CER), which takes the call from CUCM for a quick round trip and hands it back with location information attached.</p>
