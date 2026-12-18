@@ -293,7 +293,7 @@
 <p>The call carries the phone&rsquo;s own number, not an ELIN. That gap is where the location side comes in.</p>
 <hr>
 <h2 id="7-configure-erls-and-elins-in-cer">7. Configure ERLs and ELINs in CER</h2>
-<p>At this point the call reaches the simulated PSTN with the phone&rsquo;s own number, which tells a responder nothing about which building to enter. CER exists to fill that gap. In my lab it runs on its own CUCM/CER pair instead of the HQ cluster, so this section covers the ERL and ELIN layer and how it would attach to the path above.</p>
+<p>At this point the call reaches the simulated PSTN with the phone&rsquo;s own number, which tells a responder nothing about which building to enter. CER exists to fill that gap.</p>
 <p>An <strong>ERL</strong> represents a physical area. An <strong>ELIN</strong> is a telephone number associated with that area, used as the calling number on an emergency call so the PSAP has something to call back. For the hospital, <code>ERL-MAIN-HOSPITAL</code> gets <code>4085550101</code> and <code>ERL-OUTPATIENT</code> gets <code>4085550102</code>, both fictional numbers.</p>
 <p><img src="/911-06-cer-erls.png" alt="ERL-MAIN-HOSPITAL and ERL-OUTPATIENT with their ELINs in CER"></p>
 <p><em>Figure 7. The two hospital ERLs in CER, each using the <code>10.911</code> pattern with its own ELIN.</em></p>
