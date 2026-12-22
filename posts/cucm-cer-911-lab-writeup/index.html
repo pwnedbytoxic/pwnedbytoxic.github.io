@@ -78,44 +78,14 @@
 <p>Welcome to my new series, Collaboration Chronicles!</p>
 <hr>
 <h2 id="why-911-on-a-business-phone-system-gets-extra-attention">Why 911 on a Business Phone System Gets Extra Attention</h2>
-<p>In the United States, two federal laws, plus the FCC rules that implement them, decide how a multi-line telephone system (MLTS) has to handle <code>911</code>. An MLTS is just the phone system in an office, hotel, campus, or hospital. The <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">FCC&rsquo;s definition</a> covers PBXs along with VoIP and network-based systems, so yes, CUCM counts.</p>
+<p>In the United States, two federal laws and the FCC rules behind them decide how a multi-line telephone system (MLTS) has to handle <code>911</code>. An MLTS is the phone system in an office, hotel, campus, or hospital. The <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">FCC&rsquo;s definition</a> covers PBXs, VoIP, and network-based systems, so CUCM counts.</p>
 <h3 id="karis-law-reaching-911-and-telling-someone-on-site">Kari&rsquo;s Law: reaching 911 and telling someone on site</h3>
-<p>Kari&rsquo;s Law is named for Kari Hunt, who <a href="https://www.fcc.gov/mlts-911-requirements">was killed in a motel room in Marshall, Texas, in 2013</a> while her nine-year-old daughter tried four times to call <code>911</code>. The calls never went through because the motel&rsquo;s phone system required a <code>9</code> to get an outside line, and the girl did not know that. Congress passed the law in 2018 (<a href="https://www.govinfo.gov/link/uscode/47/623">47 U.S.C. § 623</a>), and <a href="https://www.ecfr.gov/current/title-47/section-9.16">47 CFR § 9.16</a> turns it into two requirements:</p>
-<ul>
-<li>Direct dialing: a user must be able to dial <code>911</code> from any station without an extra digit, code, or prefix, even when every other outbound call needs one. A system can also accept <code>9911</code>, but only <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">in addition to plain <code>911</code></a>.</li>
-<li>Notification: when <code>911</code> is dialed, the system has to <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">notify a central location</a> on site, or another person or organization, where someone is likely to see or hear it. A security-desk alert, an email, or a text all work. The notification says that a <code>911</code> call was made, gives a valid callback number, and includes the location information the system sends to the PSAP. It cannot delay the call, and the FCC&rsquo;s stated purpose is <a href="https://www.fcc.gov/mlts-911-requirements">helping first responders get into the building</a>.</li>
-</ul>
-<p>Notification exists so the organization&rsquo;s own people can unlock a door and meet responders. It is not a substitute for the call to the public safety answering point (PSAP). Worth remembering in CUCM: a <code>911</code> route pattern only handles direct dialing. Notification is its own design work.</p>
+<p>Kari&rsquo;s Law is named for Kari Hunt, who <a href="https://www.fcc.gov/mlts-911-requirements">was killed in a motel room in Marshall, Texas, in 2013</a> while her nine-year-old daughter tried four times to call <code>911</code>. The calls never went through because the motel&rsquo;s phone system required a <code>9</code> to get an outside line, and the girl did not know that.</p>
+<p>Congress passed the law in 2018 (<a href="https://www.govinfo.gov/link/uscode/47/623">47 U.S.C. § 623</a>), and <a href="https://www.ecfr.gov/current/title-47/section-9.16">47 CFR § 9.16</a> turns it into two requirements. A user must be able to dial <code>911</code> from any phone without an extra digit or prefix, even when every other outbound call needs one. And when <code>911</code> is dialed, the system has to <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">notify someone on site</a> so they can unlock a door and meet responders. That notification does not replace the call to the public safety answering point (PSAP), and in CUCM a <code>911</code> route pattern only covers the direct dialing half.</p>
 <h3 id="ray-baums-act-telling-responders-where-the-caller-is">RAY BAUM&rsquo;S Act: telling responders where the caller is</h3>
-<p><a href="https://www.govinfo.gov/content/pkg/USCODE-2023-title47/pdf/USCODE-2023-title47-chap5-subchapVI-sec615.pdf">Section 506 of RAY BAUM&rsquo;S Act</a> directed the FCC to consider rules for conveying a &ldquo;dispatchable location&rdquo; with <code>911</code> calls, including calls from an MLTS. The MLTS obligations come from the <a href="https://www.federalregister.gov/documents/2019/12/05/2019-20137/implementing-karis-law-and-ray-baums-act-inquiry-concerning-911-access-routing-and-location-in">rules the FCC adopted in 2019</a>. Under them, a <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">dispatchable location</a> is the caller&rsquo;s validated street address plus whatever else is needed to pinpoint the caller, such as a suite or apartment number. In a hospital, that could be the building, floor, wing, room, or department.</p>
-<p>A telephone number is not a dispatchable location. It gives the PSAP something to call back, and it may be a key into a location database, but somebody still has to keep accurate data behind that key. The rules treat device types differently:</p>
-<table>
-  <thead>
-      <tr>
-          <th>MLTS device</th>
-          <th>What the rules call for</th>
-          <th>Date</th>
-      </tr>
-  </thead>
-  <tbody>
-      <tr>
-          <td>On-premises, fixed</td>
-          <td>Automated dispatchable location</td>
-          <td>January 6, 2021</td>
-      </tr>
-      <tr>
-          <td>On-premises, non-fixed</td>
-          <td>Automated dispatchable location when technically feasible, otherwise a manual user update or alternative location information</td>
-          <td>January 6, 2022</td>
-      </tr>
-      <tr>
-          <td>Off-premises</td>
-          <td>Automated dispatchable location if feasible, otherwise a manual user update or enhanced location information (which can be coordinate-based)</td>
-          <td>January 6, 2022</td>
-      </tr>
-  </tbody>
-</table>
-<p>Both sets of rules apply to systems <a href="https://www.fcc.gov/mlts-911-requirements">made, sold, leased, or installed after February 16, 2020</a>. State law can add more on top, and older systems may not carry the same obligations, so I would not assume either way.</p>
+<p><a href="https://www.govinfo.gov/content/pkg/USCODE-2023-title47/pdf/USCODE-2023-title47-chap5-subchapVI-sec615.pdf">Section 506 of RAY BAUM&rsquo;S Act</a> directed the FCC to consider rules for conveying a &ldquo;dispatchable location&rdquo; with <code>911</code> calls, and the <a href="https://www.federalregister.gov/documents/2019/12/05/2019-20137/implementing-karis-law-and-ray-baums-act-inquiry-concerning-911-access-routing-and-location-in">rules it adopted in 2019</a> apply that to an MLTS. A <a href="https://www.ecfr.gov/current/title-47/part-9/section-9.3">dispatchable location</a> is the caller&rsquo;s validated street address plus whatever else is needed to pinpoint them, such as a suite number. In a hospital, that could be the building, floor, wing, room, or department.</p>
+<p>A telephone number is not a dispatchable location. It gives the PSAP something to call back, but somebody still has to keep accurate location data behind it. Fixed on-premises phones had to deliver an automated dispatchable location by January 6, 2021. Non-fixed and off-premises devices followed on January 6, 2022, with fallbacks such as a manual user update when automation is not feasible. Both sets of rules apply to systems <a href="https://www.fcc.gov/mlts-911-requirements">made, sold, leased, or installed after February 16, 2020</a>.</p>
+<p>Both laws come down to the same idea: getting the call out is only half the job. Responders also need to know where to go, and someone on site needs to be waiting for them.</p>
 <h3 id="what-that-means-for-the-hospital">What that means for the hospital</h3>
 <p>A wired phone that never leaves its switch port is an easy location problem. A Jabber client on a laptop that might be in the outpatient building in the morning and at home in the afternoon is not. My hospital has two locations, but the outpatient building is a scenario I added on paper, so it does not appear in the lab topology.</p>
 <p>Each building gets its own Emergency Response Location (ERL) in CER, and each ERL gets a callback number called an Emergency Location Identification Number (ELIN).</p>
